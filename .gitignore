@@ -1,0 +1,18 @@
+# Data mentah dan kunci pseudonim: JANGAN pernah di-commit
+*.xlsx
+*.xls
+KUNCI_PSEUDONIM_RAHASIA.csv
+
+# Hasil analisis memuat data nasabah (ID samaran). Repositori ini publik, jadi artefak
+# diunggah lewat halaman dashboard, bukan disimpan di GitHub.
+artefak/
+artefak.zip
+
+# Lain-lain
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+cloudflared
+*.log
+.DS_Store

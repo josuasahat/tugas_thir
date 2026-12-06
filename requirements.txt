@@ -1,0 +1,10 @@
+# Versi scikit-learn harus sama dengan versi yang dipakai saat melatih model (latih_model.py / notebook),
+# karena model_rf.joblib disimpan dengan pickle.
+scikit-learn==1.9.1
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.0.5
+numpy==2.5.3
+joblib==1.6.0
+matplotlib==3.11.2
+openpyxl==3.1.5
