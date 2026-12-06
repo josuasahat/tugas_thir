@@ -3,10 +3,9 @@
 *.xls
 KUNCI_PSEUDONIM_RAHASIA.csv
 
-# Hasil analisis memuat data nasabah (ID samaran). Repositori ini publik, jadi artefak
-# diunggah lewat halaman dashboard, bukan disimpan di GitHub.
+# artefak.zip memuat data nasabah (ID samaran). Commit HANYA bila repositori sudah PRIVATE;
+# dashboard membacanya otomatis saat di-deploy. Folder artefak/ hasil ekstraksi tidak perlu di-commit.
 artefak/
-artefak.zip
 
 # Lain-lain
 __pycache__/

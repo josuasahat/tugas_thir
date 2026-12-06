@@ -21,15 +21,18 @@ Halaman yang tersedia:
 | `requirements.txt` | Pustaka untuk Streamlit Community Cloud |
 | `.streamlit/config.toml` | Tema warna dashboard |
 
-## Data tidak disimpan di GitHub
+## Data nasabah dan privasi
 
-Repositori ini publik. Karena itu file berikut **tidak boleh** di-commit, dan sudah dikecualikan di `.gitignore`:
+File berikut **tidak boleh** di-commit dan sudah dikecualikan di `.gitignore`:
 
 - `DATASET_RAW_CORE_BANKING.xlsx` (data mentah bank)
 - `KUNCI_PSEUDONIM_RAHASIA.csv` (penghubung ID samaran ke CIF asli)
-- `artefak/` dan `artefak.zip` (hasil analisis per nasabah dengan ID samaran)
 
-Dashboard yang di-deploy akan meminta `artefak.zip` saat dibuka. File itu hanya dipakai selama sesi browser tersebut.
+`artefak.zip` berisi hasil analisis per nasabah dengan ID samaran. Dashboard bisa mendapatkannya dengan dua cara:
+
+- **Langsung tampil saat dibuka (disarankan)**: ubah repositori menjadi **private**, lalu commit `artefak.zip` di folder utama repositori.
+  Dashboard membukanya otomatis.
+- **Unggah saat dibuka**: bila repositori tetap publik, jangan commit `artefak.zip`. Dashboard akan meminta file itu setiap sesi.
 
 ## Langkah 1: buat artefak.zip
 
@@ -52,17 +55,25 @@ python latih_model.py DATASET_RAW_CORE_BANKING.xlsx
 Tambahkan `--cepat` untuk uji cepat (grid kecil), atau `--k 4` untuk menetapkan jumlah segmen sendiri.
 Nama segmen bisa diisi dengan `--nama-segmen '{"1": "Pensiunan aktif", "2": "..."}'`.
 
-## Langkah 2: deploy ke Streamlit Community Cloud
+## Langkah 2: masukkan artefak.zip ke repositori (agar dashboard langsung tampil)
 
-1. Masuk ke [share.streamlit.io](https://share.streamlit.io) dengan akun GitHub.
+1. Di GitHub, buka **Settings → General → Danger Zone → Change visibility → Make private**.
+2. Kembali ke halaman utama repositori, pilih **Add file → Upload files**.
+3. Seret `artefak.zip` ke halaman itu, lalu klik **Commit changes**. Namanya harus tetap `artefak.zip`, di folder utama.
+
+## Langkah 3: deploy ke Streamlit Community Cloud
+
+1. Masuk ke [share.streamlit.io](https://share.streamlit.io) dengan akun GitHub. Bila diminta, izinkan Streamlit membaca repositori private.
 2. Pilih **Create app**, lalu **Deploy a public app from GitHub**.
 3. Isi: repository `josuasahat/tugas_thir`, branch `main`, main file path `app.py`.
 4. Di **Advanced settings**, pilih Python **3.12** atau **3.13**.
-5. Klik **Deploy** dan tunggu instalasi selesai (beberapa menit).
-6. Buka link aplikasi, lalu unggah `artefak.zip` dari langkah 1.
+5. Klik **Deploy** dan tunggu instalasi selesai (beberapa menit). Dashboard langsung tampil.
+
+Aplikasi dari repositori private hanya bisa dibuka oleh akun yang Anda undang. Untuk membukanya bagi siapa saja,
+buka **Settings → Sharing** aplikasi di Streamlit dan pilih *This app is public and searchable* atau *public*.
 
 ## Catatan versi
 
-`model_rf.joblib` disimpan dengan pickle, jadi versi `scikit-learn` saat melatih harus sama dengan versi di server.
-Keduanya dikunci di `scikit-learn==1.9.1` (di `requirements.txt` dan di sel instalasi notebook).
-Bila versinya berbeda, halaman Simulasi penempatan akan menampilkan peringatan.
+`model_rf.joblib` disimpan dengan pickle. Bila versi `scikit-learn` saat melatih berbeda dengan versi server
+(`requirements.txt` memakai 1.9.1), dashboard menyiapkan ulang model Random Forest dari `data_segmen.csv`
+dengan parameter terbaik dan pembagian data yang sama, sehingga Colab tidak perlu dijalankan ulang.

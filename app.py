@@ -11,7 +11,9 @@ import plotly.graph_objects as go
 import plotly.io as pio
 
 st.set_page_config(page_title="Analisis Profil Nasabah Pensiun", page_icon=":material/savings:", layout="wide")
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
 A = os.environ.get("FOLDER_ARTEFAK", "artefak")
+if not os.path.isabs(A) and not os.path.isdir(A): A = os.path.join(APP_DIR, A)
 ARTEFAK_WAJIB = ["data_segmen.csv", "k_eval.csv", "ari.csv", "profil.csv", "centroid.csv", "kriteria_saw.csv", "mdi.csv",
                  "permutation.csv", "confusion.csv", "class_report.csv", "model_rf.joblib", "meta.json"]
 
@@ -272,8 +274,21 @@ def buka_zip(data):
                     dst.write(src.read())
     return folder
 
+@st.cache_resource(show_spinner="Membuka artefak.zip dari repositori…")
+def artefak_repo():
+    """artefak.zip yang ikut di-commit (repositori private) dibuka otomatis saat dashboard dijalankan."""
+    zp = os.path.join(APP_DIR, "artefak.zip")
+    if not os.path.isfile(zp): return None
+    try:
+        folder = buka_zip(open(zp, "rb").read())
+    except zipfile.BadZipFile:
+        return None
+    return folder if artefak_lengkap(folder) else None
+
 if not artefak_lengkap(A):
-    if artefak_lengkap(st.session_state.get("folder_artefak")):
+    if artefak_repo():
+        A = artefak_repo()
+    elif artefak_lengkap(st.session_state.get("folder_artefak")):
         A = st.session_state["folder_artefak"]
     else:
         st.markdown("""<section class="gate"><div><div class="org" style="color:#A9BDD9;font-weight:600;font-size:.86rem">Bank BTN KC Pematang Siantar</div>
@@ -305,8 +320,35 @@ def muat(folder):
                 cent=r("centroid.csv", index_col=0), krit=r("kriteria_saw.csv", index_col=0), mdi=r("mdi.csv", index_col=0)["MDI"],
                 perm=r("permutation.csv", index_col=0), cm=r("confusion.csv", index_col=0), rep=r("class_report.csv", index_col=0),
                 meta=json.load(open(f"{folder}/meta.json")))
-@st.cache_resource(show_spinner="Memuat model Random Forest…")
-def muat_model(folder): return joblib.load(f"{folder}/model_rf.joblib")
+@st.cache_resource(show_spinner="Menyiapkan model Random Forest…")
+def muat_model(folder):
+    """Memuat model_rf.joblib. Bila model dibuat dengan versi scikit-learn lain, model disiapkan ulang dari
+    data_segmen.csv dengan parameter terbaik dan pembagian data yang sama (test_size 0,2, stratified, random_state 42)."""
+    import warnings, sklearn
+    from sklearn.exceptions import InconsistentVersionWarning
+    mt = json.load(open(f"{folder}/meta.json"))
+    if mt.get("sklearn_version") in (None, sklearn.__version__):
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always", InconsistentVersionWarning)
+            try:
+                m = joblib.load(f"{folder}/model_rf.joblib")
+                if not any(issubclass(x.category, InconsistentVersionWarning) for x in w):
+                    return m, False
+            except Exception:
+                pass
+    from sklearn.model_selection import train_test_split
+    from sklearn.compose import ColumnTransformer
+    from sklearn.preprocessing import OneHotEncoder
+    from sklearn.pipeline import Pipeline
+    from sklearn.ensemble import RandomForestClassifier
+    d = pd.read_csv(f"{folder}/data_segmen.csv")
+    X, y = d[mt["fitur_num"] + mt["fitur_kat"]], d["SEGMEN"]
+    X_tr, _, y_tr, _ = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+    bp = {k.replace("rf__", ""): (None if v in (None, "None") else v) for k, v in mt["best_params"].items()}
+    prep = ColumnTransformer([("kat", OneHotEncoder(handle_unknown="ignore"), mt["fitur_kat"])], remainder="passthrough",
+                             verbose_feature_names_out=False)
+    rf = RandomForestClassifier(random_state=42, class_weight=mt.get("class_weight"), n_jobs=-1, **bp)
+    return Pipeline([("prep", prep), ("rf", rf)]).fit(X_tr, y_tr), True
 
 D = muat(A); meta = D["meta"]; df = D["df"].copy(); profil = D["profil"]
 NAMA = {int(k): v for k, v in meta["nama_segmen"].items()}
@@ -804,11 +846,10 @@ def prioritas():
 def simulasi_penempatan():
     kepala("Simulasi penempatan", "Ubah nilai profil untuk melihat segmen yang dikenali Random Forest beserta kategori prioritasnya. "
            "Hasil diperbarui setiap kali nilai diubah.")
-    mdl = muat_model(A); pk = meta["pilihan_kat"]
-    import sklearn
-    if meta.get("sklearn_version") and meta["sklearn_version"] != sklearn.__version__:
-        st.warning(f"Model dilatih dengan scikit-learn {meta['sklearn_version']}, sedangkan server memakai {sklearn.__version__}. "
-                   "Samakan versinya di requirements.txt agar hasil simulasi dapat dipercaya.", icon=":material/warning:")
+    mdl, dilatih_ulang = muat_model(A); pk = meta["pilihan_kat"]
+    if dilatih_ulang:
+        st.caption("Model disiapkan ulang di server dari data segmen dengan parameter terbaik hasil penelitian, "
+                   "karena versi scikit-learn server berbeda dengan versi saat pelatihan.")
     tab1, tab2 = st.tabs([":material/person: Satu profil", ":material/upload_file: Banyak profil (unggah file)"])
     with tab1:
         a, b = st.columns([1, 1.15], gap="large")

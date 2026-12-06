@@ -198,7 +198,7 @@ json.dump({"K": K, "metrik": metrik, "best_params": {k: (str(v) if v is None els
            "pilihan_kat": {c: sorted(df[c].dropna().unique().tolist()) for c in FITUR_KAT},
            "silhouette": float(k_eval.set_index("k").loc[K, "Silhouette"]), "dbi": float(k_eval.set_index("k").loc[K, "DBI"]),
            "nama_segmen": {int(s): n for s, n in profil["NAMA"].items()},
-           "sklearn_version": sklearn.__version__},
+           "sklearn_version": sklearn.__version__, "class_weight": CLASS_WEIGHT},
           open(f"{FOLDER_ARTEFAK}/meta.json", "w"), indent=1, default=float)
 shutil.make_archive(FOLDER_ARTEFAK, "zip", FOLDER_ARTEFAK)
 print("\nArtefak tersimpan di", FOLDER_ARTEFAK + "/ dan", FOLDER_ARTEFAK + ".zip:", sorted(os.listdir(FOLDER_ARTEFAK)))
